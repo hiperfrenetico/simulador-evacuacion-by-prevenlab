@@ -28,6 +28,7 @@ const CFG = window.EVAC_CONFIG ?? {};
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { leerDXF, PLANO_EJEMPLO } from './dxf.js';
+import { t, num, consejosSegu, aplicarHTML, cambiarIdioma } from './i18n.js';
 
 /* ------------------------------------------------------------
  * Tipos (JSDoc)
@@ -203,15 +204,8 @@ const RADIO_SEGU = 0.27;
 const PERIODO_CONSEJO_SEGU = 7;
 
 /** Consejos que SEGU va mostrando en el HUD mientras dirige la evacuación. */
-const CONSEJOS_SEGU = [
-  'Caminen, no corran: así se evitan caídas y tapones en la puerta.',
-  'Dejen sus cosas. Nada vale más que ustedes.',
-  'No usen el ascensor: vayan por la salida marcada.',
-  'Si alguien queda trabado cerca tuyo, ayudalo a salir.',
-  'Una vez afuera, aléjense del edificio: no vuelvan a entrar.',
-  'Si hay humo, agáchense: el aire limpio queda abajo.',
-  'Sigan el camino más corto: no se desvíen a buscar otra salida.',
-];
+// (Los textos están en i18n.js, en español e inglés: consejosSegu().)
+const CONSEJOS_SEGU = consejosSegu();
 
 /* ---------------- Estado global de la simulación ---------------- */
 
@@ -676,7 +670,7 @@ function crearPlanoDemo(anchoX, anchoY, uas) {
   return {
     muros, salidas, obstaculos: [],
     bbox: { ancho: lx, alto: ly },
-    nombre: `Recinto genérico ${lx.toFixed(1)} × ${ly.toFixed(1)} m`,
+    nombre: t('recintoGenerico', { a: lx.toFixed(1), b: ly.toFixed(1) }),
     superficie: lx * ly,
   };
 }
@@ -1370,7 +1364,7 @@ function marcarSalidaEn(px, py, anchoForzado) {
     if (d < mejorD) { mejorD = d; mejor = m; mejorQ = q; }
   }
   if (!mejor || mejorD > 2.0) {
-    avisarEdicion('Hacé clic más cerca de un muro: la salida se abre en el muro más próximo.');
+    avisarEdicion(t('clicCercaMuro'));
     return false;
   }
 
@@ -1382,7 +1376,7 @@ function marcarSalidaEn(px, py, anchoForzado) {
   const ancho = Math.min(anchoPedido, Math.max(L - 0.1, 0.3));
   const h = ancho / 2;
   if (ancho < anchoPedido - 1e-6) {
-    avisarEdicion(`Ese tramo de muro mide ${L.toFixed(2)} m: la salida quedó de ${ancho.toFixed(2)} m.`);
+    avisarEdicion(t('tramoCorto', { l: L.toFixed(2), a: ancho.toFixed(2) }));
   }
 
   // Proyección del clic sobre el muro, acotada para que el vano quede dentro.
@@ -1435,7 +1429,7 @@ function borrarElementoEn(px, py) {
     p.obstaculos.splice(indice, 1);
     return { tipo, indice };
   }
-  avisarEdicion('No hay ninguna salida ni obstáculo cerca de ese punto.');
+  avisarEdicion(t('nadaCerca'));
   return null;
 }
 
@@ -1621,7 +1615,7 @@ renderer.domElement.addEventListener('pointermove', (e) => {
   dibujo.malla.scale.set(Math.max(w, 0.01), 1, Math.max(h, 0.01));
   dibujo.malla.position.set((dibujo.x0 + dibujo.x1) / 2, ALTURA_OBSTACULO / 2,
     -(dibujo.y0 + dibujo.y1) / 2);
-  ui.avisoEdicion.textContent = `Obstáculo: ${w.toFixed(2)} × ${h.toFixed(2)} m`;
+  ui.avisoEdicion.textContent = t('obstaculoMedida', { w: w.toFixed(2), h: h.toFixed(2) });
   ui.avisoEdicion.classList.remove('oculto');
 });
 
@@ -1633,11 +1627,11 @@ renderer.domElement.addEventListener('pointerup', (e) => {
     d.malla.geometry.dispose();
     const w = Math.abs(d.x1 - d.x0), h = Math.abs(d.y1 - d.y0);
     if (w < LADO_MIN_OBSTACULO || h < LADO_MIN_OBSTACULO) {
-      avisarEdicion('Arrastrá sobre el piso para dibujar el obstáculo (mínimo 0,20 × 0,20 m).');
+      avisarEdicion(t('obstaculoChico'));
       return;
     }
     agregarObstaculoRect(d.x0, d.y0, d.x1, d.y1);
-    avisarEdicion(`Obstáculo agregado: ${w.toFixed(2)} × ${h.toFixed(2)} m.`);
+    avisarEdicion(t('obstaculoAgregado', { w: w.toFixed(2), h: h.toFixed(2) }));
     return;
   }
 
@@ -1761,8 +1755,8 @@ function uasRequeridas(n) {
 function actualizarPanel() {
   const n = ocupantesMax();
   const req = uasRequeridas(n);
-  ui.outOcupantes.textContent = `${n} personas`;
-  ui.outUasReq.textContent = `${req} U.A.S. (${(req * UAS_METROS).toFixed(2)} m)`;
+  ui.outOcupantes.textContent = t('personas', { n });
+  ui.outUasReq.textContent = t('uasReqValor', { n: req, m: (req * UAS_METROS).toFixed(2) });
 
   // Con un plano fijo (DXF o escenario .json) las U.A.S. salen de las
   // salidas del plano; con el recinto genérico (editado o no) el campo
@@ -1780,7 +1774,7 @@ function actualizarPanel() {
       (acc, s) => acc + Math.floor(s.ancho / UAS_METROS + 1e-6), 0);
     const anchoTotal = sim.plano.salidas.reduce((acc, s) => acc + s.ancho, 0);
     ui.outAncho.textContent =
-      `${anchoTotal.toFixed(2)} m en ${sim.plano.salidas.length} salida(s) del plano`;
+      t('anchoPlano', { m: anchoTotal.toFixed(2), n: sim.plano.salidas.length });
   } else {
     provistas = parseInt(ui.uas.value, 10) || 1;
     ui.outAncho.textContent = `${(provistas * UAS_METROS).toFixed(2)} m`;
@@ -1789,12 +1783,10 @@ function actualizarPanel() {
   ui.outCumplimiento.classList.remove('oculto', 'ok', 'error');
   if (provistas >= req) {
     ui.outCumplimiento.classList.add('ok');
-    ui.outCumplimiento.textContent =
-      `✔ Cumple: ${provistas} U.A.S. provistas ≥ ${req} requeridas.`;
+    ui.outCumplimiento.textContent = t('cumple', { p: provistas, r: req });
   } else {
     ui.outCumplimiento.classList.add('error');
-    ui.outCumplimiento.textContent =
-      `✘ NO cumple: ${provistas} U.A.S. provistas < ${req} requeridas.`;
+    ui.outCumplimiento.textContent = t('noCumple', { p: provistas, r: req });
   }
 
   ui.btnDeshacer.disabled = sim.modoDXF
@@ -1806,15 +1798,15 @@ function actualizarPanel() {
 /** Refresca el HUD (cronómetro, contadores y panel de SEGU). */
 function actualizarHUD() {
   const restantes = sim.total - sim.evacuados;
-  ui.hudTiempo.textContent = `${sim.tiempo.toFixed(1).replace('.', ',')} s`;
+  ui.hudTiempo.textContent = `${num(sim.tiempo, 1)} s`;
   ui.hudEvacuados.textContent = `${sim.evacuados} / ${sim.total}`;
   ui.hudRestantes.textContent = sim.atrapados
-    ? `${restantes} (${sim.atrapados} sin salida)` : String(restantes);
+    ? t('restantesAtrapados', { n: restantes, a: sim.atrapados }) : String(restantes);
 
   const etiquetas = {
-    listo: 'Listo', corriendo: 'Evacuando…',
-    pausado: 'Pausado',
-    completado: sim.atrapados ? `⚠ Terminado: ${sim.atrapados} sin salida` : '✔ Completado',
+    listo: t('estListo'), corriendo: t('estCorriendo'),
+    pausado: t('estPausado'),
+    completado: sim.atrapados ? t('estTerminadoAtrapados', { a: sim.atrapados }) : t('estCompletado'),
   };
   ui.hudEstado.textContent = etiquetas[sim.estado];
   ui.hudEstado.classList.toggle('estado-corriendo', sim.estado === 'corriendo');
@@ -1822,9 +1814,9 @@ function actualizarHUD() {
   ui.hudEstado.classList.toggle('estado-alerta', sim.estado === 'completado' && sim.atrapados > 0);
 
   ui.btnIniciar.textContent =
-    sim.estado === 'corriendo' ? '⏸ Pausar'
-      : sim.estado === 'pausado' ? '▶ Reanudar'
-        : '▶ Iniciar evacuación';
+    sim.estado === 'corriendo' ? t('btnPausar')
+      : sim.estado === 'pausado' ? t('btnReanudar')
+        : t('btnIniciar');
 
   // Congestionados: ocupantes frenados más de 1 s (indicador de cuello de botella).
   let congestion = 0;
@@ -1844,18 +1836,18 @@ function actualizarPanelSegu() {
   }
   ui.panelSegu.classList.remove('oculto');
   if (sim.segu.atrapado) {
-    ui.seguEstado.textContent = '👷 SEGU — ⚠ sin salida';
-    ui.seguMensaje.textContent = 'No hay ningún recorrido posible hasta una salida desde su posición.';
+    ui.seguEstado.textContent = t('seguAtrapado');
+    ui.seguMensaje.textContent = t('seguAtrapadoMsg');
   } else if (sim.segu.evacuado) {
-    ui.seguEstado.textContent = '👷 SEGU — ✔ evacuado (el último)';
-    ui.seguMensaje.textContent = `Salió a los ${sim.seguTiempoSalida?.toFixed(1).replace('.', ',') ?? '—'} s, ` +
-      'después de que salió (o quedó sin salida) todo el resto.';
+    ui.seguEstado.textContent = t('seguEvacuado');
+    ui.seguMensaje.textContent = t('seguEvacuadoMsg', {
+      t: sim.seguTiempoSalida != null ? num(sim.seguTiempoSalida, 1) : '—' });
   } else if (sim.segu.esperando) {
-    ui.seguEstado.textContent = '👷 SEGU — dirigiendo la evacuación';
-    ui.seguMensaje.textContent = `💬 "${CONSEJOS_SEGU[sim.seguMensajeIdx]}"`;
+    ui.seguEstado.textContent = t('seguDirigiendo');
+    ui.seguMensaje.textContent = `💬 "${consejosSegu()[sim.seguMensajeIdx]}"`;
   } else {
-    ui.seguEstado.textContent = '👷 SEGU — evacuando (fue el último en salir)';
-    ui.seguMensaje.textContent = '💬 "Ya está todo el mundo afuera. Ahora salgo yo."';
+    ui.seguEstado.textContent = t('seguSaliendo');
+    ui.seguMensaje.textContent = t('seguSaliendoMsg');
   }
 }
 
@@ -1866,23 +1858,24 @@ function describirPlano() {
   const editado = sim.modoDXF
     ? false   // el nombre de un plano de archivo ya dice "(editado)" si corresponde
     : sim.edicionesGenerico.length > 0;
+  // El nombre del recinto genérico se arma en el idioma vigente (puede haber cambiado).
+  const nombre = sim.modoDXF ? p.nombre
+    : t('recintoGenerico', { a: p.bbox.ancho.toFixed(1), b: p.bbox.alto.toFixed(1) });
   const lineas = [
-    `Plano: ${p.nombre}${editado ? ' (editado)' : ''}`,
-    `Dimensiones: ${p.bbox.ancho.toFixed(1)} × ${p.bbox.alto.toFixed(1)} m`,
-    `Muros: ${p.muros.length} · Salidas: ${p.salidas.length} · Obstáculos: ${obst}`,
+    t('planoNombre', { nombre }) + (editado ? t('editado') : ''),
+    t('dimensiones', { a: p.bbox.ancho.toFixed(1), b: p.bbox.alto.toFixed(1) }),
+    t('conteo', { m: p.muros.length, s: p.salidas.length, o: obst }),
   ];
   for (const [i, s] of p.salidas.entries()) {
     lineas.push(
-      `  Salida ${i + 1}: ${s.ancho.toFixed(2)} m ≈ ${Math.floor(s.ancho / UAS_METROS + 1e-6)} U.A.S.`);
+      t('salidaN', { i: i + 1, m: s.ancho.toFixed(2), u: Math.floor(s.ancho / UAS_METROS + 1e-6) }));
   }
   if (p.advertencias?.length) lineas.push(...p.advertencias.map((a) => `⚠ ${a}`));
   if (sim.atrapados) {
-    lineas.push(`⚠ ${sim.atrapados} ocupante(s) (en rojo) no tienen ningún recorrido ` +
-      'hasta una salida: falta una salida o un obstáculo les cierra el paso.');
+    lineas.push(t('atrapadosPlano', { a: sim.atrapados }));
   }
   if (sim.mapa?.aproximado) {
-    lineas.push(`⚠ Plano muy grande: recorridos calculados con celdas de ` +
-      `${sim.mapa.celda.toFixed(2)} m (aproximados en pasos angostos).`);
+    lineas.push(t('planoGrande', { c: sim.mapa.celda.toFixed(2) }));
   }
   ui.outPlano.textContent = lineas.join('\n');
 }
@@ -1917,10 +1910,11 @@ function reconstruirTodo({ mantenerCamara = false } = {}) {
   actualizarHUD();
 }
 
+/** Claves (i18n.js) de la ayuda de cada herramienta. */
 const AYUDAS_HERRAMIENTA = {
-  salida: 'Clic sobre un muro, donde va la puerta. Ancho: el de "Ancho de cada salida nueva".',
-  obstaculo: 'Arrastrá sobre el piso para dibujar el obstáculo. Para girar la vista: botón derecho.',
-  borrar: 'Clic sobre una salida (se cierra con muro) o sobre un obstáculo (se quita).',
+  salida: 'ayudaSalida',
+  obstaculo: 'ayudaObstaculo',
+  borrar: 'ayudaBorrar',
 };
 
 /**
@@ -1937,8 +1931,8 @@ function seleccionarHerramienta(h) {
   controles.mouseButtons.LEFT = sim.herramienta === 'obstaculo' ? -1 : THREE.MOUSE.ROTATE;
   controles.mouseButtons.RIGHT = sim.herramienta === 'obstaculo' ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN;
   ui.ayudaHerramienta.textContent = sim.herramienta
-    ? AYUDAS_HERRAMIENTA[sim.herramienta] + ' (Esc para salir)'
-    : 'Elegí una herramienta para editar el plano.';
+    ? t(AYUDAS_HERRAMIENTA[sim.herramienta]) + t('escParaSalir')
+    : t('elegiHerramienta');
 }
 
 /** Deja el plano recibido como plano fijo vigente. */
@@ -1970,8 +1964,7 @@ function aplicarPlanoBackend(json, nombre) {
   }
   reconstruirTodo();
   if (salidas.length === 0) {
-    avisarEdicion('El plano no trae salidas: elegí "🚪 Agregar salida" y hacé clic ' +
-      'sobre el muro donde está cada puerta.');
+    avisarEdicion(t('planoSinSalidas'));
     seleccionarHerramienta('salida');
   }
 }
@@ -2009,7 +2002,7 @@ function guardarEscenario() {
 function abrirEscenario(texto, nombreArchivo) {
   const datos = JSON.parse(texto);
   if (datos?.formato !== FORMATO_ESCENARIO || !datos.plano?.muros) {
-    throw new Error('el archivo no es un escenario de este simulador');
+    throw new Error(t('noEsEscenario'));
   }
   const par = datos.parametros ?? {};
   if (par.superficie) ui.superficie.value = par.superficie;
@@ -2033,7 +2026,7 @@ ui.btnIniciar.addEventListener('click', () => {
   } else {
     if (sim.estado === 'completado') reconstruirTodo({ mantenerCamara: true });
     if (sim.plano.salidas.length === 0) {
-      avisarEdicion('No hay salidas: agregá al menos una con "🚪 Agregar salida".');
+      avisarEdicion(t('noHaySalidas'));
       return;
     }
     sim.estado = 'corriendo';
@@ -2075,7 +2068,7 @@ ui.dxf.addEventListener('change', async () => {
     try {
       abrirEscenario(await archivo.text(), archivo.name);
     } catch (e) {
-      alert(`No se pudo abrir el escenario: ${e.message}`);
+      alert(t('errorEscenario', { e: e.message }));
     }
     return;
   }
@@ -2083,12 +2076,12 @@ ui.dxf.addEventListener('change', async () => {
     const plano = leerDXF(await archivo.text());
     aplicarPlanoBackend(plano, archivo.name);
   } catch (e) {
-    alert(`No se pudo procesar el plano: ${e.message}`);
+    alert(t('errorPlano', { e: e.message }));
   }
 });
 
 ui.btnEjemplo.addEventListener('click', () => {
-  aplicarPlanoBackend(PLANO_EJEMPLO, 'Oficina de ejemplo (DXF)');
+  aplicarPlanoBackend(PLANO_EJEMPLO, t('oficinaEjemplo'));
 });
 
 ui.btnDemo.addEventListener('click', () => {
@@ -2122,7 +2115,7 @@ async function subirPlanoCad(archivo) {
     }
     aplicarPlanoBackend(await resp.json(), archivo.name);
   } catch (e) {
-    alert(`No se pudo procesar el plano: ${e.message}`);
+    alert(t('errorPlano', { e: e.message }));
   }
 }
 
@@ -2143,8 +2136,8 @@ ui.dwg?.addEventListener('change', async () => {
     const resp = await fetch('/api/capacidades');
     const cap = await resp.json();
     ui.outDwg.textContent = cap.dwg
-      ? `✔ Hay un conversor instalado (${cap.conversor === 'libredwg' ? 'LibreDWG' : 'ODA File Converter'}), pero la conversión puede fallar según el DWG.`
-      : '✘ No hay conversor DWG instalado en esta PC: esta opción no va a funcionar.';
+      ? t('dwgOk', { c: cap.conversor === 'libredwg' ? 'LibreDWG' : 'ODA File Converter' })
+      : t('dwgNo');
   } catch { /* sin backend no hay nada que informar */ }
 })();
 
@@ -2156,6 +2149,22 @@ if (CFG.urlComentarios) {
   const enlace = document.getElementById('enlace-comentarios');
   if (enlace) { enlace.href = CFG.urlComentarios; enlace.classList.remove('oculto'); }
 }
+
+// Idioma (español / inglés): textos fijos del HTML y botones ES | EN.
+aplicarHTML();
+for (const b of document.querySelectorAll('[data-idioma]')) {
+  b.addEventListener('click', () => cambiarIdioma(b.dataset.idioma));
+}
+window.addEventListener('cambioidioma', () => {
+  // Rehace los textos generados por código sin tocar la simulación en curso.
+  ui.ayudaHerramienta.textContent = sim.herramienta
+    ? t(AYUDAS_HERRAMIENTA[sim.herramienta]) + t('escParaSalir')
+    : t('elegiHerramienta');
+  ui.avisoEdicion.classList.add('oculto');
+  actualizarPanel();
+  describirPlano();
+  actualizarHUD();
+});
 
 ajustarTamano();
 seleccionarHerramienta(null);

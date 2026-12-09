@@ -326,3 +326,31 @@ input:disabled { opacity: 0.5; cursor: not-allowed; }
   text-decoration: none;
 }
 .enlace-guia:hover { text-decoration: underline; }
+
+/* Selector de idioma (ES | EN), arriba a la derecha del título. */
+#panel-titulo { position: relative; }
+#panel-titulo h1 { padding-right: 76px; }
+.selector-idioma {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  border: 1px solid var(--panel-borde);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.selector-idioma button {
+  background: transparent;
+  color: var(--texto-suave);
+  border: 0;
+  padding: 3px 8px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  width: auto;
+  flex: none;
+  margin: 0;
+}
+.selector-idioma button + button { border-left: 1px solid var(--panel-borde); }
+.selector-idioma button.activo { background: var(--acento); color: #1c2431; }
+.selector-idioma button:not(.activo):hover { color: var(--texto-claro); }

@@ -8,6 +8,9 @@ Simulador de evacuación con modelado basado en agentes (ABM), parametrizado seg
 🧪 **Versión beta abierta.** Herramienta orientativa en prueba, no reemplaza el cálculo
 profesional de medios de escape. Comentarios y sugerencias: https://tally.so/r/zENQrk
 
+🌐 **Español / English:** selector ES | EN en la app. English version:
+https://hiperfrenetico.github.io/simulador-evacuacion-by-prevenlab/?lang=en
+
 ## Qué hace
 - Recinto genérico editable (ancho × profundidad a elección) o plano real en DXF.
 - Salidas y obstáculos a elección (clic / arrastre), guarda y abre escenarios (.json).

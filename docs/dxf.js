@@ -11,6 +11,7 @@
  * ============================================================ */
 
 import DxfParser from 'dxf-parser';
+import { t } from './i18n.js';
 
 const CAPAS_SALIDA = ['SALIDA', 'EXIT', 'PUERTA', 'DOOR', 'EGRESO'];
 const CAPAS_OBSTACULO = [
@@ -50,7 +51,7 @@ export function extraerPlano(dxf) {
   const escala = ESCALA_POR_INSUNITS[insunits] ?? 1.0;
   const advertencias = [];
   if (!(insunits in ESCALA_POR_INSUNITS)) {
-    advertencias.push(`Unidad DXF desconocida ($INSUNITS=${insunits}); se asumen metros.`);
+    advertencias.push(t('dxfUnidad', { u: insunits }));
   }
 
   const murosRaw = [], salidasRaw = [], obstaculosRaw = [];
@@ -65,15 +66,15 @@ export function extraerPlano(dxf) {
   }
 
   if (!murosRaw.length) {
-    const err = new Error('El DXF no contiene líneas de muros (LINE/LWPOLYLINE/POLYLINE).');
+    const err = new Error(t('dxfSinMuros'));
     err.status = 422;
     throw err;
   }
   if (ignoradas) {
-    advertencias.push(`Se ignoraron ${ignoradas} entidades no soportadas (arcos, textos, etc.).`);
+    advertencias.push(t('dxfIgnoradas', { n: ignoradas }));
   }
   if (!salidasRaw.length) {
-    advertencias.push('No se detectaron salidas: dibujá los vanos como líneas en una capa llamada SALIDAS.');
+    advertencias.push(t('dxfSinSalidas'));
   }
 
   const esc = (s) => [[s[0][0] * escala, s[0][1] * escala], [s[1][0] * escala, s[1][1] * escala]];
@@ -120,7 +121,7 @@ export function leerDXF(texto) {
   try {
     dxf = new DxfParser().parseSync(texto);
   } catch (e) {
-    const err = new Error(`No se pudo interpretar el DXF: ${e.message}`);
+    const err = new Error(t('dxfIlegible', { e: e.message }));
     err.status = 422;
     throw err;
   }
