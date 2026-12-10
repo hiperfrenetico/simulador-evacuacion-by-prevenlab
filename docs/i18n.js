@@ -16,7 +16,7 @@ const CLAVE_GUARDADA = 'evac3d-idioma';
 /** URL de la guía de uso en cada idioma (entrada del blog). */
 export const URL_GUIA = {
   es: 'https://prevenlab-hys.blogspot.com/2026/11/simulador-de-evacuacion-3d-proba-como.html',
-  en: 'https://prevenlab-hys.blogspot.com/2026/11/simulador-de-evacuacion-3d-proba-como.html',
+  en: 'https://prevenlab-hys.blogspot.com/2026/12/3d-evacuation-simulator-test-how-long.html',
 };
 
 /** Textos fijos del HTML, solo en inglés (el español sale del propio HTML). */
